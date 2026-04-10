@@ -1,0 +1,103 @@
+{
+    "title": "properties",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "integer",
+            "description": "Primary key, auto-increment"
+        },
+        "user_id": {
+            "type": "string",
+            "description": "Owner user ID"
+        },
+        "title": {
+            "type": "string",
+            "description": "Property title"
+        },
+        "description": {
+            "type": "string",
+            "description": "Property description"
+        },
+        "property_type": {
+            "type": "string",
+            "description": "Type: studio, apartment, house, colocation"
+        },
+        "bedrooms": {
+            "type": "integer",
+            "description": "Number of bedrooms"
+        },
+        "bathrooms": {
+            "type": "integer",
+            "description": "Number of bathrooms"
+        },
+        "area_sqm": {
+            "type": "number",
+            "description": "Area in square meters"
+        },
+        "price_daily": {
+            "type": "number",
+            "description": "Price per day"
+        },
+        "price_weekly": {
+            "type": "number",
+            "description": "Price per week"
+        },
+        "price_monthly": {
+            "type": "number",
+            "description": "Price per month"
+        },
+        "rental_type": {
+            "type": "string",
+            "description": "short, medium, long"
+        },
+        "address": {
+            "type": "string",
+            "description": "Full address"
+        },
+        "city": {
+            "type": "string",
+            "description": "City name"
+        },
+        "neighborhood": {
+            "type": "string",
+            "description": "Neighborhood/quartier"
+        },
+        "latitude": {
+            "type": "number",
+            "description": "GPS latitude"
+        },
+        "longitude": {
+            "type": "number",
+            "description": "GPS longitude"
+        },
+        "rules": {
+            "type": "string",
+            "description": "House rules"
+        },
+        "photos": {
+            "type": "string",
+            "description": "JSON array of photo URLs"
+        },
+        "status": {
+            "type": "string",
+            "description": "available, unavailable, reserved"
+        },
+        "views_count": {
+            "type": "integer",
+            "description": "Number of views"
+        },
+        "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation date"
+        }
+    },
+    "required": [
+        "id",
+        "user_id",
+        "title",
+        "property_type",
+        "city",
+        "status"
+    ]
+}

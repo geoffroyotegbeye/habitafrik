@@ -1,0 +1,50 @@
+[
+    {
+        "user_id": "demo-tenant-001",
+        "property_id": 1,
+        "reviewer_name": "Adjoua K.",
+        "rating": 5,
+        "comment": "Excellent appartement, très propre et bien situé à Cadjehoun. Le propriétaire est très réactif. Je recommande vivement !",
+        "created_at": "2026-03-15 10:00:00"
+    },
+    {
+        "user_id": "demo-tenant-002",
+        "property_id": 1,
+        "reviewer_name": "Kofi M.",
+        "rating": 4,
+        "comment": "Bon rapport qualité-prix. Quartier calme et bien desservi. Petit bémol sur la pression d'eau parfois.",
+        "created_at": "2026-03-20 14:30:00"
+    },
+    {
+        "user_id": "demo-tenant-003",
+        "property_id": 2,
+        "reviewer_name": "Fatou D.",
+        "rating": 5,
+        "comment": "Villa magnifique à Fidjrossè ! Proche de la plage, quartier très sécurisé. Parfait pour notre famille.",
+        "created_at": "2026-03-10 09:00:00"
+    },
+    {
+        "user_id": "demo-tenant-001",
+        "property_id": 3,
+        "reviewer_name": "Adjoua K.",
+        "rating": 4,
+        "comment": "Studio bien aménagé, idéal pour un séjour professionnel à Cotonou. Wifi rapide. Emplacement parfait.",
+        "created_at": "2026-04-01 16:00:00"
+    },
+    {
+        "user_id": "demo-tenant-004",
+        "property_id": 6,
+        "reviewer_name": "Jean-Pierre A.",
+        "rating": 5,
+        "comment": "Maison avec beaucoup de charme à Porto-Novo. Proche du Palais Royal. Séjour culturel inoubliable au Bénin.",
+        "created_at": "2026-03-22 11:30:00"
+    },
+    {
+        "user_id": "demo-tenant-005",
+        "property_id": 7,
+        "reviewer_name": "Ousmane S.",
+        "rating": 4,
+        "comment": "Studio très bien situé à Parakou. Accès facile au centre-ville. Très confortable pour un déplacement professionnel.",
+        "created_at": "2026-04-04 08:45:00"
+    }
+]

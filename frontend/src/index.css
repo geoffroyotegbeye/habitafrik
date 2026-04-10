@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Nordic Moss & Stone Theme */
+    --background: 120 15% 96%;
+    --foreground: 160 20% 15%;
+
+    --card: 120 10% 98%;
+    --card-foreground: 160 20% 15%;
+
+    --popover: 120 10% 98%;
+    --popover-foreground: 160 20% 15%;
+
+    --primary: 162 40% 25%;
+    --primary-foreground: 120 15% 96%;
+
+    --secondary: 162 20% 90%;
+    --secondary-foreground: 160 20% 15%;
+
+    --muted: 120 10% 93%;
+    --muted-foreground: 160 10% 45%;
+
+    --accent: 162 30% 92%;
+    --accent-foreground: 160 20% 15%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 120 10% 88%;
+    --input: 120 10% 88%;
+    --ring: 162 40% 25%;
+
+    --radius: 1rem;
+
+    --sidebar-background: 120 10% 97%;
+    --sidebar-foreground: 160 20% 15%;
+    --sidebar-primary: 162 40% 25%;
+    --sidebar-primary-foreground: 120 15% 96%;
+    --sidebar-accent: 162 30% 92%;
+    --sidebar-accent-foreground: 160 20% 15%;
+    --sidebar-border: 120 10% 88%;
+    --sidebar-ring: 162 40% 25%;
+  }
+
+  .dark {
+    --background: 160 15% 8%;
+    --foreground: 120 15% 92%;
+
+    --card: 160 12% 12%;
+    --card-foreground: 120 15% 92%;
+
+    --popover: 160 12% 12%;
+    --popover-foreground: 120 15% 92%;
+
+    --primary: 162 40% 40%;
+    --primary-foreground: 160 15% 8%;
+
+    --secondary: 160 15% 18%;
+    --secondary-foreground: 120 15% 92%;
+
+    --muted: 160 10% 18%;
+    --muted-foreground: 160 10% 60%;
+
+    --accent: 160 15% 18%;
+    --accent-foreground: 120 15% 92%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 120 15% 92%;
+
+    --border: 160 10% 20%;
+    --input: 160 10% 20%;
+    --ring: 162 40% 40%;
+
+    --sidebar-background: 160 15% 8%;
+    --sidebar-foreground: 120 15% 92%;
+    --sidebar-primary: 162 40% 40%;
+    --sidebar-primary-foreground: 160 15% 8%;
+    --sidebar-accent: 160 15% 18%;
+    --sidebar-accent-foreground: 120 15% 92%;
+    --sidebar-border: 160 10% 20%;
+    --sidebar-ring: 162 40% 40%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    letter-spacing: 0.01em;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Fraunces', serif;
+  }
+}

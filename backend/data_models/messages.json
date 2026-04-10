@@ -1,0 +1,47 @@
+{
+    "title": "messages",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "integer",
+            "description": "Primary key, auto-increment"
+        },
+        "user_id": {
+            "type": "string",
+            "description": "Message owner user ID"
+        },
+        "property_id": {
+            "type": "integer",
+            "description": "Related property ID"
+        },
+        "sender_id": {
+            "type": "string",
+            "description": "Sender user ID"
+        },
+        "receiver_id": {
+            "type": "string",
+            "description": "Receiver user ID"
+        },
+        "content": {
+            "type": "string",
+            "description": "Message content"
+        },
+        "is_read": {
+            "type": "boolean",
+            "description": "Read status"
+        },
+        "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation date"
+        }
+    },
+    "required": [
+        "id",
+        "user_id",
+        "property_id",
+        "sender_id",
+        "receiver_id",
+        "content"
+    ]
+}

@@ -1,0 +1,41 @@
+{
+    "title": "reviews",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "integer",
+            "description": "Primary key, auto-increment"
+        },
+        "user_id": {
+            "type": "string",
+            "description": "Reviewer user ID"
+        },
+        "property_id": {
+            "type": "integer",
+            "description": "Property ID"
+        },
+        "reviewer_name": {
+            "type": "string",
+            "description": "Reviewer display name"
+        },
+        "rating": {
+            "type": "integer",
+            "description": "Rating 1-5"
+        },
+        "comment": {
+            "type": "string",
+            "description": "Review comment"
+        },
+        "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation date"
+        }
+    },
+    "required": [
+        "id",
+        "user_id",
+        "property_id",
+        "rating"
+    ]
+}
