@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,17 +7,22 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { publicApi, authApiClient, Property, Review, formatPrice, getPropertyPhotos } from '@/lib/api';
+import { authApi } from '@/lib/auth';
 import { getAPIBaseURL } from '@/lib/config';
 import { toast } from 'sonner';
 import {
   MapPin, Bed, Bath, Maximize, Eye, Star, ArrowLeft,
   Calendar, Loader2, MessageSquare, Home, Wifi, Car,
   Waves, Trees, Wind, Zap, Droplets, Shield, ChevronUp,
-  Layers, Sofa, Toilet,
+  Layers, Sofa, Toilet, Send,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { useWebSocket } from '@/hooks/useWebSocket';
+import { BackButton } from '@/components/BackButton';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -47,6 +52,7 @@ function photoUrl(url: string): string {
 export default function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user, login } = useAuth();
+  const navigate = useNavigate();
   const [property, setProperty] = useState<Property | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,8 +60,21 @@ export default function PropertyDetailPage() {
 
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [message, setMessage] = useState('');
+  const [bookingMessage, setBookingMessage] = useState('');
   const [bookingLoading, setBookingLoading] = useState(false);
+
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactLoading, setContactLoading] = useState(false);
+  const [bookingConfirmOpen, setBookingConfirmOpen] = useState(false);
+
+  const token = authApi.getToken();
+  const { send: wsSend } = useWebSocket({
+    userId: user?.id ?? null,
+    token,
+    onMessage: () => {}, // pas besoin de recevoir ici
+    enabled: !!user,
+  });
 
   useEffect(() => {
     if (id) loadData(id);
@@ -77,6 +96,12 @@ export default function PropertyDetailPage() {
     }
   };
 
+  const handleBookingSubmit = () => {
+    if (!user) { login(); return; }
+    if (!startDate || !endDate) { toast.error('Veuillez remplir les dates'); return; }
+    setBookingConfirmOpen(true);
+  };
+
   const handleBooking = async () => {
     if (!user) { login(); return; }
     if (!startDate || !endDate || !property) {
@@ -90,11 +115,12 @@ export default function PropertyDetailPage() {
         start_date: startDate,
         end_date: endDate,
         status: 'pending',
-        message: message || null,
+        message: bookingMessage || '',
         total_price: property.price_monthly ?? undefined,
       });
       toast.success('Demande de réservation envoyée !');
-      setStartDate(''); setEndDate(''); setMessage('');
+      setBookingConfirmOpen(false);
+      setStartDate(''); setEndDate(''); setBookingMessage('');
     } catch {
       toast.error('Erreur lors de la réservation');
     } finally {
@@ -104,21 +130,40 @@ export default function PropertyDetailPage() {
 
   const handleContact = async () => {
     if (!user) { login(); return; }
-    if (!message.trim() || !property) {
+    if (!contactMessage.trim() || !property) {
       toast.error('Veuillez écrire un message'); return;
     }
+    setContactLoading(true);
     try {
-      await authApiClient.sendMessage({
+      const content = contactMessage.trim();
+
+      // Essayer via WebSocket (temps réel)
+      const sent = wsSend({
+        type: 'message',
         property_id: property.id,
-        sender_id: user.id,
         receiver_id: property.user_id,
-        content: message,
-        is_read: 0,
+        content,
       });
-      toast.success('Message envoyé au propriétaire !');
-      setMessage('');
+
+      // Fallback REST si WS non connecté
+      if (!sent) {
+        await authApiClient.sendMessage({
+          property_id: property.id,
+          sender_id: user.id,
+          receiver_id: property.user_id,
+          content,
+          is_read: false,
+        });
+      }
+
+      toast.success('Message envoyé !');
+      setContactOpen(false);
+      setContactMessage('');
+      navigate(`/messages?property=${property.id}&with=${property.user_id}`);
     } catch {
       toast.error("Erreur lors de l'envoi du message");
+    } finally {
+      setContactLoading(false);
     }
   };
 
@@ -169,9 +214,7 @@ export default function PropertyDetailPage() {
       <Header />
 
       <div className="container mx-auto px-4 py-6 max-w-7xl">
-        <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary mb-4">
-          <ArrowLeft className="h-4 w-4" />Retour aux propriétés
-        </Link>
+        <BackButton label="Retour aux propriétés" fallback="/properties" className="mb-4" />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
@@ -399,41 +442,101 @@ export default function PropertyDetailPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <Separator />
-                <div className="space-y-3">
-                  <h3 className="font-medium flex items-center gap-2">
-                    <Calendar className="h-4 w-4" />Réserver
-                  </h3>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-xs text-muted-foreground">Arrivée</label>
-                      <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
+                {user?.id !== property.user_id ? (
+                  <div className="space-y-3">
+                    <h3 className="font-medium flex items-center gap-2">
+                      <Calendar className="h-4 w-4" />Réserver
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-xs text-muted-foreground">Arrivée</label>
+                        <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
+                      </div>
+                      <div>
+                        <label className="text-xs text-muted-foreground">Départ</label>
+                        <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} />
+                      </div>
                     </div>
-                    <div>
-                      <label className="text-xs text-muted-foreground">Départ</label>
-                      <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} />
-                    </div>
+                    <Textarea
+                      placeholder="Message au propriétaire (optionnel)..."
+                      value={bookingMessage}
+                      onChange={e => setBookingMessage(e.target.value)}
+                      rows={3}
+                    />
+                    <Button className="w-full" onClick={handleBookingSubmit} disabled={bookingLoading}>
+                      {bookingLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Calendar className="h-4 w-4 mr-2" />}
+                      {user ? 'Envoyer la demande' : 'Se connecter pour réserver'}
+                    </Button>
                   </div>
-                  <Textarea
-                    placeholder="Message au propriétaire (optionnel)..."
-                    value={message}
-                    onChange={e => setMessage(e.target.value)}
-                    rows={3}
-                  />
-                  <Button className="w-full" onClick={handleBooking} disabled={bookingLoading}>
-                    {bookingLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Calendar className="h-4 w-4 mr-2" />}
-                    {user ? 'Envoyer la demande' : 'Se connecter pour réserver'}
-                  </Button>
-                </div>
+                ) : (
+                  <div className="text-center py-2">
+                    <p className="text-sm text-muted-foreground">C'est votre bien</p>
+                    <Button variant="outline" size="sm" className="mt-2" onClick={() => navigate('/dashboard')}>
+                      Gérer depuis le tableau de bord
+                    </Button>
+                  </div>
+                )}
                 <Separator />
-                <Button variant="outline" className="w-full" onClick={handleContact}>
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  {user ? 'Contacter le propriétaire' : 'Se connecter pour contacter'}
-                </Button>
+                {user?.id !== property.user_id && (
+                  <Button variant="outline" className="w-full" onClick={() => { if (!user) { login(); return; } setContactOpen(true); }}>
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    {user ? 'Contacter le propriétaire' : 'Se connecter pour contacter'}
+                  </Button>
+                )}
               </CardContent>
             </Card>
           </div>
         </div>
       </div>
+
+      {/* Confirmation réservation */}
+      <ConfirmDialog
+        open={bookingConfirmOpen}
+        onOpenChange={setBookingConfirmOpen}
+        title="Confirmer la réservation"
+        description={
+          <div className="space-y-1">
+            <p>Vous allez envoyer une demande de réservation pour :</p>
+            <p className="font-semibold">{property?.title}</p>
+            <p className="text-sm">Du <span className="font-medium">{startDate}</span> au <span className="font-medium">{endDate}</span></p>
+            {property?.price_monthly && <p className="text-sm">Montant estimé : <span className="font-medium text-primary">{formatPrice(property.price_monthly)}/mois</span></p>}
+          </div>
+        }
+        confirmLabel="Envoyer la demande"
+        loading={bookingLoading}
+        onConfirm={handleBooking}
+      />
+
+      {/* Modal contact */}
+      <Dialog open={contactOpen} onOpenChange={setContactOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Contacter le propriétaire</DialogTitle>
+            <DialogDescription>
+              Envoyez un message concernant <span className="font-medium">{property?.title}</span>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <Textarea
+              placeholder="Bonjour, je suis intéressé par votre bien..."
+              value={contactMessage}
+              onChange={e => setContactMessage(e.target.value)}
+              rows={5}
+              autoFocus
+            />
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setContactOpen(false)} disabled={contactLoading}>
+                Annuler
+              </Button>
+              <Button onClick={handleContact} disabled={contactLoading || !contactMessage.trim()}>
+                {contactLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                <Send className="h-4 w-4 mr-2" />
+                Envoyer
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -41,15 +41,23 @@ class RPApi {
   }
 
   async loginWithCredentials(email: string, password: string) {
-    const res = await this.client.post(`${this.base()}/auth/local/login`, { email, password });
-    this.setToken(res.data.token);
-    return res.data;
+    try {
+      const res = await this.client.post(`${this.base()}/auth/login`, { email, password });
+      this.setToken(res.data.token);
+      return res.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.detail || 'Email ou mot de passe incorrect');
+    }
   }
 
   async register(name: string, email: string, password: string) {
-    const res = await this.client.post(`${this.base()}/auth/local/register`, { name, email, password });
-    this.setToken(res.data.token);
-    return res.data;
+    try {
+      const res = await this.client.post(`${this.base()}/auth/register`, { name, email, password });
+      this.setToken(res.data.token);
+      return res.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.detail || 'Erreur lors de la création du compte');
+    }
   }
 
   // Garde le login OIDC pour plus tard (provider externe)

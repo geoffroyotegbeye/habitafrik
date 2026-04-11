@@ -1,3 +1,4 @@
+import bcrypt
 import hashlib
 import logging
 import re
@@ -7,11 +8,8 @@ from typing import Any, Dict, Optional
 from core.config import settings
 from jose import JWTError, jwt
 from jose.exceptions import ExpiredSignatureError
-from passlib.context import CryptContext
 
 logger = logging.getLogger(__name__)
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class AccessTokenError(Exception):
@@ -24,12 +22,20 @@ class AccessTokenError(Exception):
 
 def hash_password(password: str) -> str:
     """Hash a password using bcrypt."""
-    return pwd_context.hash(password)
+    return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+
+
+def _is_sha1_hash(h: str) -> bool:
+    """Detect legacy SHA-1 hex hash (40 chars)."""
+    return len(h) == 40 and all(c in '0123456789abcdef' for c in h.lower())
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a password against its bcrypt hash."""
-    return pwd_context.verify(plain_password, hashed_password)
+    """Verify a password against bcrypt or legacy SHA-1 hash."""
+    if _is_sha1_hash(hashed_password):
+        import hashlib
+        return hashlib.sha1(plain_password.encode('utf-8')).hexdigest() == hashed_password.lower()
+    return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
 
 
 def validate_password_strength(password: str) -> None:

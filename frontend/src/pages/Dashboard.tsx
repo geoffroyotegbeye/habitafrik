@@ -10,8 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { authApiClient, Property, Booking, formatPrice, getPropertyPhotos } from '@/lib/api';
 import { getAPIBaseURL } from '@/lib/config';
 import { toast } from 'sonner';
-import { Plus, Home, Calendar, Loader2, Trash2, Edit, Eye } from 'lucide-react';
+import { Plus, Home, Calendar, Loader2, Trash2, Edit, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import PropertyFormStepper, { PropertyFormData } from '@/components/PropertyFormStepper';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 const STATUS_COLORS: Record<string, string> = {
   available: 'bg-green-100 text-green-800',
@@ -50,6 +51,27 @@ function propertyToFormData(p: Property): PropertyFormData {
   };
 }
 
+function PaginationBar({ page, total, pageSize, onChange }: { page: number; total: number; pageSize: number; onChange: (p: number) => void }) {
+  const totalPages = Math.ceil(total / pageSize);
+  if (totalPages <= 1) return null;
+  return (
+    <div className="flex items-center justify-center gap-2 mt-8">
+      <Button variant="outline" size="sm" onClick={() => onChange(page - 1)} disabled={page === 1}>
+        <ChevronLeft className="h-4 w-4" />
+      </Button>
+      {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+        const p = totalPages <= 7 ? i + 1 : page <= 4 ? i + 1 : page >= totalPages - 3 ? totalPages - 6 + i : page - 3 + i;
+        return (
+          <Button key={p} variant={p === page ? 'default' : 'outline'} size="sm" onClick={() => onChange(p)} className="w-9">{p}</Button>
+        );
+      })}
+      <Button variant="outline" size="sm" onClick={() => onChange(page + 1)} disabled={page === totalPages}>
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const { user, loading: authLoading, login } = useAuth();
   const navigate = useNavigate();
@@ -58,6 +80,11 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Property | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [propPage, setPropPage] = useState(1);
+  const [bookPage, setBookPage] = useState(1);
+  const PAGE_SIZE = 8;
 
   useEffect(() => {
     if (!authLoading && !user) return;
@@ -86,14 +113,18 @@ export default function DashboardPage() {
 
   const handleSuccess = () => { closeDialog(); loadData(); };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Supprimer cette propriété ?')) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await authApiClient.deleteProperty(id);
+      await authApiClient.deleteProperty(deleteTarget.id);
       toast.success('Propriété supprimée');
+      setDeleteTarget(null);
       loadData();
     } catch {
       toast.error('Erreur lors de la suppression');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -157,6 +188,18 @@ export default function DashboardPage() {
           </DialogContent>
         </Dialog>
 
+        {/* Modal confirmation suppression */}
+        <ConfirmDialog
+          open={!!deleteTarget}
+          onOpenChange={open => { if (!open) setDeleteTarget(null); }}
+          title="Supprimer la propriété"
+          description={<>Êtes-vous sûr de vouloir supprimer <span className="font-semibold">{deleteTarget?.title}</span> ? Cette action est irréversible.</>}
+          confirmLabel="Supprimer"
+          variant="destructive"
+          loading={deleting}
+          onConfirm={handleDelete}
+        />
+
         {/* Tabs */}
         <Tabs defaultValue="properties">
           <TabsList>
@@ -187,22 +230,24 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {properties.map(p => {
+              <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {properties.slice((propPage - 1) * PAGE_SIZE, propPage * PAGE_SIZE).map(p => {
                   const photos = getPropertyPhotos(p);
                   const cover = photos[0];
                   return (
                     <Card key={p.id} className="overflow-hidden">
                       {/* Miniature */}
-                      <div className="aspect-video bg-muted relative">
+                      <div className="relative bg-muted" style={{ height: 180 }}>
                         {cover ? (
                           <img
                             src={cover.startsWith('http') ? cover : `${getAPIBaseURL()}${cover}`}
                             alt={p.title}
-                            className="w-full h-full object-cover"
+                            className="absolute inset-0 w-full h-full object-cover"
+                            onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                           />
                         ) : (
-                          <div className="flex items-center justify-center h-full text-muted-foreground/30">
+                          <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/30">
                             <Home className="h-10 w-10" />
                           </div>
                         )}
@@ -235,7 +280,7 @@ export default function DashboardPage() {
                           <Button variant="ghost" size="sm" onClick={() => openEdit(p)}>
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-destructive" onClick={() => handleDelete(p.id)}>
+                          <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleteTarget(p)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -244,6 +289,10 @@ export default function DashboardPage() {
                   );
                 })}
               </div>
+              {Math.ceil(properties.length / PAGE_SIZE) > 1 && (
+                <PaginationBar page={propPage} total={properties.length} pageSize={PAGE_SIZE} onChange={setPropPage} />
+              )}
+              </>
             )}
           </TabsContent>
 
@@ -261,8 +310,9 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
             ) : (
+              <>
               <div className="space-y-4">
-                {bookings.map(b => (
+                {bookings.slice((bookPage - 1) * PAGE_SIZE, bookPage * PAGE_SIZE).map(b => (
                   <Card key={b.id}>
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
@@ -286,6 +336,10 @@ export default function DashboardPage() {
                   </Card>
                 ))}
               </div>
+              {Math.ceil(bookings.length / PAGE_SIZE) > 1 && (
+                <PaginationBar page={bookPage} total={bookings.length} pageSize={PAGE_SIZE} onChange={setBookPage} />
+              )}
+              </>
             )}
           </TabsContent>
         </Tabs>

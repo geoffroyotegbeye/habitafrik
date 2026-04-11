@@ -6,9 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Home, Loader2, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { authApi } from '@/lib/auth';
+import { useAuth } from '@/contexts/AuthContext';
+import { BackButton } from '@/components/BackButton';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { refetch } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -22,7 +25,9 @@ export default function LoginPage() {
     }
     setLoading(true);
     try {
-      await authApi.loginWithCredentials(email, password);
+      const data = await authApi.loginWithCredentials(email, password);
+      await refetch();
+      toast.success(`Bienvenue ${data.name || data.email} !`);
       navigate('/dashboard', { replace: true });
     } catch (err: any) {
       toast.error(err.message || 'Email ou mot de passe incorrect');
@@ -95,9 +100,7 @@ export default function LoginPage() {
           </Link>
         </p>
         <p className="text-center">
-          <Link to="/" className="text-sm text-muted-foreground hover:text-primary">
-            ← Retour à l'accueil
-          </Link>
+          <BackButton label="Retour" fallback="/" className="text-sm justify-center" />
         </p>
       </div>
     </div>

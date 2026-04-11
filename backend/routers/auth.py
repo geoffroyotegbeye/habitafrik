@@ -4,7 +4,7 @@ Authentification email/password — seul mode d'authentification.
 import logging
 import uuid
 
-from core.auth import hash_password, verify_password, validate_password_strength
+from core.auth import hash_password, verify_password, validate_password_strength, _is_sha1_hash
 from core.database import get_db
 from dependencies.auth import get_current_user
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -85,6 +85,11 @@ async def login(request: Request, payload: LoginRequest, db: AsyncSession = Depe
     if not user or not user.password_hash or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
 
+    # Migration automatique SHA-1 → bcrypt
+    if _is_sha1_hash(user.password_hash):
+        user.password_hash = hash_password(payload.password)
+        await db.commit()
+        logger.info("Migrated password hash to bcrypt for user: %s", user.id)
     auth_service = AuthService(db)
     token, _, _ = await auth_service.issue_app_token(user=user)
 

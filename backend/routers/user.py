@@ -25,6 +25,19 @@ async def get_profile(db: AsyncSession = Depends(get_db), current_user: User = D
     return profile
 
 
+@router.get("/{user_id}/public", response_model=UserResponse)
+async def get_user_public(
+    user_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get basic info of any user by ID (auth required)"""
+    profile = await UserService.get_user_profile(db, user_id)
+    if not profile:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return profile
+
+
 @router.put("/profile", response_model=UserResponse)
 async def update_profile(
     profile_data: UpdateProfileRequest,

@@ -50,8 +50,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setError(null);
       const userData = await authApi.getCurrentUser();
       setUser(userData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+    } catch {
       setUser(null);
     } finally {
       setLoading(false);
@@ -63,7 +62,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setError(null);
       await authApi.login();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(err instanceof Error ? err.message : 'Connexion échouée');
     }
   };
 
@@ -71,8 +70,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       setError(null);
       await authApi.logout();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Logout failed');
+      setUser(null);
+    } catch {
+      setError('Déconnexion échouée');
     }
   };
 

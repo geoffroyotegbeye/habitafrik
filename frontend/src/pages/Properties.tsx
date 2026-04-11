@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { BackButton } from '@/components/BackButton';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import PropertyCard from '@/components/PropertyCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +15,7 @@ import { publicApi, Property, PropertyFilters, formatPrice } from '@/lib/api';
 import { CITY_NAMES, getNeighborhoods } from '@/lib/benin-geo';
 import {
   Search, MapPin, Loader2, Home, SlidersHorizontal,
-  X, ChevronLeft, ChevronRight, ArrowLeft,
+  X, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -32,7 +34,7 @@ const SORT_OPTIONS = [
   { value: '-price_monthly', label: 'Prix décroissant' },
   { value: '-views_count', label: 'Plus populaires' },
 ];
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 8;
 
 interface Filters {
   city?: string;
@@ -140,9 +142,7 @@ export default function PropertiesPage() {
       <div className="container mx-auto px-4 py-6 max-w-7xl">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-          <Link to="/" className="hover:text-primary flex items-center gap-1">
-            <ArrowLeft className="h-4 w-4" />Accueil
-          </Link>
+          <BackButton label="Accueil" fallback="/" />
           <span>/</span>
           <span className="text-foreground font-medium">Toutes les propriétés</span>
           {filters.city && <><span>/</span><span className="text-foreground">{filters.city}</span></>}
@@ -404,6 +404,7 @@ export default function PropertiesPage() {
           </div>
         )}
       </div>
+      <Footer />
     </div>
   );
 }

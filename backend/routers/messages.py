@@ -88,6 +88,27 @@ def _parse_query(query: Optional[str]) -> Optional[dict]:
     return filtered or None
 
 
+@router.post("/mark-read")
+async def mark_messages_read(
+    property_id: str,
+    sender_id: str,
+    current_user: UserResponse = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Marque comme lus tous les messages d'une conversation reçus par l'utilisateur connecté."""
+    service = MessagesService(db)
+    try:
+        result = await service.mark_conversation_read(
+            receiver_id=str(current_user.id),
+            property_id=property_id,
+            sender_id=sender_id,
+        )
+        return {"updated": result}
+    except Exception as e:
+        logger.error("Error marking messages as read: %s", str(e), exc_info=True)
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
 @router.get("", response_model=MessagesListResponse)
 async def query_messages(
     query: str = Query(None),

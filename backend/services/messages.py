@@ -93,6 +93,28 @@ class MessagesService:
             logger.error("Error updating message %s: %s", obj_id, str(e))
             raise
 
+    async def mark_conversation_read(self, receiver_id: str, property_id: str, sender_id: str) -> int:
+        """Marque comme lus tous les messages non lus d'une conversation."""
+        try:
+            from sqlalchemy import update as sa_update
+            stmt = (
+                sa_update(Messages)
+                .where(
+                    Messages.receiver_id == receiver_id,
+                    Messages.property_id == property_id,
+                    Messages.sender_id == sender_id,
+                    Messages.is_read == False,  # noqa: E712
+                )
+                .values(is_read=True)
+            )
+            result = await self.db.execute(stmt)
+            await self.db.commit()
+            return result.rowcount
+        except Exception as e:
+            await self.db.rollback()
+            logger.error("Error marking conversation as read: %s", str(e))
+            raise
+
     async def delete(self, obj_id: str, user_id: Optional[str] = None) -> bool:
         try:
             obj = await self.get_by_id(obj_id, user_id=user_id)

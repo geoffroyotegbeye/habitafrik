@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/v1/public", tags=["public"])
 
 class PublicPropertyResponse(BaseModel):
     id: str
+    user_id: str
     title: str
     description: Optional[str] = None
     property_type: str
@@ -33,6 +34,7 @@ class PublicPropertyResponse(BaseModel):
     price_daily: Optional[float] = None
     price_weekly: Optional[float] = None
     price_monthly: Optional[float] = None
+    address: Optional[str] = None
     city: str
     neighborhood: Optional[str] = None
     latitude: Optional[float] = None

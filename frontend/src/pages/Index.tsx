@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import PropertyCard from '@/components/PropertyCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,7 +34,7 @@ export default function IndexPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [detectedCity, setDetectedCity] = useState<string | null>(null);
-  const [activeCity, setActiveCity] = useState<string | null>(null);
+  const [activeCity, setActiveCity] = useState<string | undefined>(undefined);
   const [searchInput, setSearchInput] = useState('');
   const [total, setTotal] = useState(0);
 
@@ -46,14 +47,9 @@ export default function IndexPage() {
           setDetectedCity(city);
           setActiveCity(city);
         },
-        () => {
-          // Refus ou erreur → Cotonou par défaut
-          setActiveCity('Cotonou');
-        },
+        () => { /* refus → on garde tout le Bénin */ },
         { timeout: 5000 }
       );
-    } else {
-      setActiveCity('Cotonou');
     }
   }, []);
 
@@ -71,7 +67,7 @@ export default function IndexPage() {
   }, []);
 
   useEffect(() => {
-    if (activeCity !== null) loadProperties(activeCity || undefined);
+    loadProperties(activeCity);
   }, [activeCity, loadProperties]);
 
   const handleSearch = () => {
@@ -79,7 +75,7 @@ export default function IndexPage() {
     navigate(q ? `/properties?city=${encodeURIComponent(q)}` : '/properties');
   };
 
-  const handleCityClick = (city: string) => {
+  const handleCityClick = (city: string | undefined) => {
     setActiveCity(city);
     setSearchInput('');
   };
@@ -97,7 +93,7 @@ export default function IndexPage() {
         <div className="relative z-10 container mx-auto px-4 text-center text-white space-y-6">
           <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-tight">
             Trouvez votre logement<br />
-            <span className="text-primary">au Bénin</span>
+            <span className="text-white">au Bénin</span>
           </h1>
           <p className="text-lg md:text-xl text-white/80 max-w-2xl mx-auto">
             La première plateforme de location entre particuliers dédiée au Bénin.
@@ -212,10 +208,10 @@ export default function IndexPage() {
               </button>
             ))}
             <button
-              onClick={() => { setActiveCity(null); setSearchInput(''); }}
+              onClick={() => { setActiveCity(undefined); setSearchInput(''); }}
               className={cn(
                 'px-4 py-1.5 rounded-full text-sm border transition-colors',
-                activeCity === null
+                activeCity === undefined
                   ? 'bg-primary text-primary-foreground border-primary'
                   : 'border-border hover:border-primary hover:text-primary'
               )}
@@ -261,40 +257,7 @@ export default function IndexPage() {
         </div>
       </section>
 
-      {/* ── Footer ── */}
-      <footer className="border-t bg-muted/30 py-10">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div>
-              <h4 className="font-bold text-lg mb-3 text-primary">Habitafrik</h4>
-              <p className="text-sm text-muted-foreground">
-                La plateforme de location P2P dédiée au Bénin. Trouvez ou proposez un logement facilement.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-3">Liens utiles</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="/" className="hover:text-primary transition-colors">Accueil</a></li>
-                <li><a href="/properties" className="hover:text-primary transition-colors">Toutes les propriétés</a></li>
-                <li><a href="/dashboard" className="hover:text-primary transition-colors">Tableau de bord</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-3">Villes populaires</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                {CITIES.map(c => (
-                  <li key={c}>
-                    <a href={`/properties?city=${c}`} className="hover:text-primary transition-colors">{c}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <div className="mt-8 pt-6 border-t text-center text-xs text-muted-foreground">
-            © 2026 Habitafrik. Tous droits réservés.
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

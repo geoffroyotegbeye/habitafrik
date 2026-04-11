@@ -96,13 +96,13 @@ export interface Booking {
 }
 
 export interface Message {
-  id: number;
+  id: string;
   user_id: string;
-  property_id: number;
+  property_id: string;
   sender_id: string;
   receiver_id: string;
   content: string;
-  is_read: number;
+  is_read: boolean | null;
   created_at: string | null;
 }
 
@@ -238,7 +238,15 @@ export const authApiClient = {
     const res = await fetch(`${getBase()}/entities/bookings`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        property_id: data.property_id,
+        owner_id: data.owner_id,
+        start_date: data.start_date,
+        end_date: data.end_date,
+        status: data.status ?? 'pending',
+        message: data.message ?? '',
+        total_price: data.total_price,
+      }),
     });
     if (!res.ok) throw new Error('Failed to create booking');
     return res.json();
@@ -264,11 +272,32 @@ export const authApiClient = {
     return res.json();
   },
 
+  async getUserPublic(userId: string): Promise<{ id: string; name: string | null; email: string }> {
+    const res = await fetch(`${getBase()}/users/${userId}/public`, {
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error('Failed to fetch user');
+    return res.json();
+  },
+
+  async markConversationRead(propertyId: string, senderId: string): Promise<void> {
+    await fetch(`${getBase()}/entities/messages/mark-read?property_id=${propertyId}&sender_id=${senderId}`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    });
+  },
+
   async sendMessage(data: Partial<Message>): Promise<Message> {
     const res = await fetch(`${getBase()}/entities/messages`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        property_id: data.property_id,
+        sender_id: data.sender_id,
+        receiver_id: data.receiver_id,
+        content: data.content,
+        is_read: data.is_read ?? false,
+      }),
     });
     if (!res.ok) throw new Error('Failed to send message');
     return res.json();
